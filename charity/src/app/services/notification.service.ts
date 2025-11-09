@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, BehaviorSubject, interval } from 'rxjs';
-import { switchMap, startWith } from 'rxjs/operators';
+import { switchMap, startWith, tap } from 'rxjs/operators';
 
 export interface Notification {
   id?: number;
@@ -20,7 +20,8 @@ export interface Notification {
   providedIn: 'root'
 })
 export class NotificationService {
-  private apiUrl = 'http://localhost:8989/api/notifications';
+  // Use API Gateway instead of direct service call
+  private apiUrl = 'http://localhost:8980/api/notifications';
   private notificationsSubject = new BehaviorSubject<Notification[]>([]);
   public notifications$ = this.notificationsSubject.asObservable();
   private unreadCountSubject = new BehaviorSubject<number>(0);
@@ -35,9 +36,14 @@ export class NotificationService {
     interval(30000).pipe(
       startWith(0),
       switchMap(() => this.getUserNotifications(123)) // Replace with actual user ID
-    ).subscribe(notifications => {
-      this.notificationsSubject.next(notifications);
-      this.updateUnreadCount(notifications);
+    ).subscribe({
+      next: (notifications) => {
+        this.notificationsSubject.next(notifications);
+        this.updateUnreadCount(notifications);
+      },
+      error: (error) => {
+        console.error('Auto-refresh error:', error);
+      }
     });
   }
 
@@ -48,7 +54,10 @@ export class NotificationService {
 
   // Get all notifications for a user
   getUserNotifications(userId: number): Observable<Notification[]> {
-    return this.http.get<Notification[]>(`${this.apiUrl}/user/${userId}`);
+    console.log('Calling API Gateway for user notifications:', userId);
+    return this.http.get<Notification[]>(`${this.apiUrl}/user/${userId}`).pipe(
+      tap(notifications => console.log('Received notifications:', notifications))
+    );
   }
 
   // Get notification by ID
@@ -88,15 +97,19 @@ export class NotificationService {
 
   // Get unread notifications
   getUnreadNotifications(userId: number): Observable<Notification[]> {
-    return this.http.get<Notification[]>(`${this.apiUrl}/user/${userId}?unread=true`);
+    return this.http.get<Notification[]>(`${this.apiUrl}/user/${userId}/unread`);
   }
 
   // Refresh notifications manually
   refreshNotifications(userId: number): void {
-    this.getUserNotifications(userId).subscribe(notifications => {
-      this.notificationsSubject.next(notifications);
-      this.updateUnreadCount(notifications);
+    this.getUserNotifications(userId).subscribe({
+      next: (notifications) => {
+        this.notificationsSubject.next(notifications);
+        this.updateUnreadCount(notifications);
+      },
+      error: (error) => {
+        console.error('Manual refresh error:', error);
+      }
     });
   }
-  
 }

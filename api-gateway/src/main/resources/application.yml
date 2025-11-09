@@ -5,15 +5,45 @@ spring:
   application:
     name: api-gateway
 
+  cloud:
+    gateway:
+      # Auto-configure routes from service discovery (replaces deprecated property)
+      discovery:
+        locator:
+          lowerCaseServiceId: true
+      routes:
+        # Notification Service Route
+        - id: notification-service
+          uri: lb://MICRONOTIF
+          predicates:
+            - Path=/api/notifications/**
+          filters:
+            - RewritePath=/api/notifications/(?<segment>.*), /api/notifications/$\{segment}
+            - name: CircuitBreaker
+              args:
+                name: notificationService
+                fallbackUri: forward:/fallback/notification
+
+        # User Service Route
+        - id: user-service
+          uri: lb://USER-SERVICE
+          predicates:
+            - Path=/api/users/**
+          filters:
+            - RewritePath=/api/users/(?<segment>.*), /api/users/$\{segment}
+
+        # Alternative: Auto-configure all services (optional)
+        # This will automatically create routes for all services in Eureka
+        # - id: auto-route
+        #   uri: lb:///**
+        #   predicates:
+        #     - Path=/**
+
   security:
     oauth2:
       resourceserver:
         jwt:
           issuer-uri: http://localhost:8080/realms/Charity
-
-  cloud:
-    discovery:
-      enabled: true
 
 eureka:
   client:
@@ -21,7 +51,35 @@ eureka:
       defaultZone: http://localhost:8761/eureka/
     register-with-eureka: true
     fetch-registry: true
+  instance:
+    hostname: localhost
+    prefer-ip-address: true
+
+# Circuit Breaker Configuration
+resilience4j:
+  circuitbreaker:
+    instances:
+      notificationService:
+        register-health-indicator: true
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        automatic-transition-from-open-to-half-open-enabled: true
+        wait-duration-in-open-state: 5s
+        failure-rate-threshold: 50
+
+# Actuator for monitoring
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,gateway,routes
+  endpoint:
+    health:
+      show-details: always
+    gateway:
+      enabled: true
 
 logging:
   level:
     org.springframework.cloud.gateway: DEBUG
+    reactor.netty.http.client: DEBUG
