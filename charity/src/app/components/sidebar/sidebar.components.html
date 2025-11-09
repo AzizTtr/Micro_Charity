@@ -1,0 +1,65 @@
+<div class="admin-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h2>charity</h2>
+      <span class="subtitle">Admin Panel</span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="/dashboard" class="nav-item" routerLink="/dashboard" routerLinkActive="active">
+        <i class="icon">📊</i>
+        <span>Dashboard</span>
+      </a>
+
+      <a href="/Post" class="nav-item" routerLink="/Post" routerLinkActive="active">
+        <i class="icon">📝</i>
+        <span>Blog</span>
+      </a>
+
+      <!-- Add Notifications Link Here -->
+      <a href="/notifications" class="nav-item" routerLink="/notifications" routerLinkActive="active">
+        <i class="icon">🔔</i>
+        <span>Notifications</span>
+        <!-- Optional: Badge for unread count -->
+        <span class="notification-badge" *ngIf="unreadCount > 0">
+          {{ unreadCount }}
+        </span>
+      </a>
+
+      <a href="#" class="nav-item" routerLink="#" routerLinkActive="active">
+        <i class="icon">👤</i>
+        <span>Profil</span>
+      </a>
+
+      <a href="#" class="nav-item">
+        <i class="icon">📋</i>
+        <span>Gestion</span>
+      </a>
+
+      <a href="#" class="nav-item">
+        <i class="icon">⚙️</i>
+        <span>Paramètres</span>
+      </a>
+    </nav>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- Top Navbar -->
+    <header class="top-navbar">
+      <div class="navbar-left">
+        <h1>Tableau de Bord</h1>
+      </div>
+      <div class="navbar-right">
+        <!-- You can also add notification bell here -->
+        <app-notification-badge></app-notification-badge>
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <div class="page-content">
+      <router-outlet />
+    </div>
+  </main>
+</div>
